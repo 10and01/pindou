@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Testing / development artifacts
+.playwright-mcp/
+*.log
+
+# Screenshots generated during local testing
+after-*.png
+before-optimization.png
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

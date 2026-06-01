@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="appTitle">拼豆图纸生成器</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部栏 -->
+    <header class="top-bar">
+      <div class="top-brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span data-i18n="appName">拼豆图纸生成器</span>
+      </div>
+      <div class="top-center">
+        <input type="file" id="uploadInput" accept="image/*" hidden>
+        <button class="btn btn-primary" onclick="document.getElementById('uploadInput').click()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span data-i18n="upload">上传图片</span>
+        </button>
+        <select id="brandSelect" class="brand-select">
+          <option value="perler">Perler</option>
+          <option value="hama">Hama</option>
+          <option value="artkal">Artkal</option>
+        </select>
+        <button id="generateBtn" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+          <span data-i18n="generate">Generate</span>
+        </button>
+      </div>
+      <div class="top-right">
+        <button id="langToggle" class="lang-toggle" title="Switch language">中 / EN</button>
+        <span class="version">v2.0</span>
+      </div>
+    </header>
+
+    <!-- 主体 -->
+    <div class="main-layout">
+      <!-- 左侧参数栏 -->
+      <aside class="left-panel">
+        <div class="panel-card preview-card">
+          <div class="panel-header">
+            <h4 data-i18n="preview">原图预览</h4>
+          </div>
+          <div id="previewPlaceholder" class="preview-placeholder">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.4;margin-bottom:8px;">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span data-i18n="noImage">点击上传图片</span>
+          </div>
+          <img id="originalPreview" class="original-preview" alt="Preview" style="display:none">
+        </div>
+
+        <div class="panel-card">
+          <h4 data-i18n="gridSettings">⚙️ 格数设置</h4>
+          <div class="grid-control">
+            <div class="slider-row">
+              <input type="range" id="gridSlider" min="16" max="256" value="64" class="grid-slider">
+              <span class="slider-val" id="sliderVal">64</span>
+            </div>
+            <div class="input-pair grid-dims">
+              <input type="number" id="gridW" value="64" min="16" max="256" title="Width">
+              <span>×</span>
+              <input type="number" id="gridH" value="64" min="16" max="256" readonly title="Height (auto)">
+            </div>
+            <div class="grid-hint" id="gridHint">代理256 · 低分辨率</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h4 data-i18n="export">📤 导出</h4>
+          <div class="btn-group">
+            <button id="exportPngBtn" class="btn btn-secondary">PNG</button>
+            <button id="exportCsvBtn" class="btn btn-secondary">CSV</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h4 data-i18n="usage">📊 用量统计</h4>
+            <button id="toggleUsage" class="icon-btn">▼</button>
+          </div>
+          <div class="usage-summary">
+            <div class="usage-stat">
+              <div class="usage-num" id="totalBeads">0</div>
+              <div class="usage-label" data-i18n="totalBeads">总粒数</div>
+            </div>
+            <div class="usage-stat">
+              <div class="usage-num" id="colorCount">0</div>
+              <div class="usage-label" data-i18n="colorCount">颜色数</div>
+            </div>
+          </div>
+          <div id="usageList" class="usage-list">
+            <div class="empty" data-i18n="noData">暂无数据</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 中间画布区 -->
+      <main class="canvas-area">
+        <!-- 浮动工具栏 -->
+        <div class="floating-toolbar">
+          <div class="toolbar-group tools-group">
+            <button id="toolBrush" class="tbtn active" title="Brush (B)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13.5a2.5 2.5 0 0 0-5 0v-9.5a2.5 2.5 0 0 0-5 0V20l2.5-2.5L13 20l2.5-2.5L18 20v-6.5z"/></svg>
+            </button>
+            <button id="toolEyedropper" class="tbtn" title="Eyedropper (I)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><path d="M16 14l-3-3"/><path d="M14.5 15.5L12 18"/><path d="M10 19l-3 3"/></svg>
+            </button>
+            <button id="toolFill" class="tbtn" title="Fill (F)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11z"/><line x1="16" y1="14" x2="22" y2="20"/><line x1="8" y1="2" x2="8" y2="8"/><line x1="2" y1="8" x2="8" y2="8"/></svg>
+            </button>
+          </div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-group">
+            <button id="shapeSquare" class="tbtn active" title="Square">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+            </button>
+            <button id="shapeCircle" class="tbtn" title="Circle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+            </button>
+            <button id="shapeRounded" class="tbtn" title="Rounded">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/></svg>
+            </button>
+            <button id="shapeDiamond" class="tbtn" title="Diamond">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l10 10-10 10L2 12z"/></svg>
+            </button>
+          </div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-group grid-group">
+            <label data-i18n="grid">网格</label>
+            <select id="gridStyle">
+              <option value="light" data-i18n="gridLight">细线</option>
+              <option value="dark" data-i18n="gridDark">粗线</option>
+              <option value="cross" data-i18n="gridCross">十字</option>
+              <option value="none" data-i18n="gridNone">无</option>
+            </select>
+          </div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-group zoom-group">
+            <button id="zoomOut" class="tbtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <span id="cellSizeVal" class="zoom-label">20px</span>
+            <button id="zoomIn" class="tbtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <div class="toolbar-divider"></div>
+          <div class="toolbar-group">
+            <button id="undoBtn" class="tbtn" title="Undo (Ctrl+Z)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+            <button id="redoBtn" class="tbtn" title="Redo (Ctrl+Y)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport">
+          <canvas id="patternCanvas"></canvas>
+          <div id="placeholder" class="placeholder">
+            <div class="placeholder-icon">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </div>
+            <div class="placeholder-text" data-i18n="placeholderText">上传图片后自动生成拼豆图纸</div>
+            <div class="placeholder-sub">JPG / PNG / GIF / WebP</div>
+          </div>
+          <div id="loading" class="loading-overlay" style="display:none">
+            <div class="spinner"></div>
+            <div data-i18n="loading">正在生成...</div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 底部色板 -->
+    <div class="bottom-palette">
+      <div class="palette-info">
+        <div class="palette-brand" id="paletteBrand">Perler</div>
+        <div class="palette-hint" data-i18n="paletteHint">点击选择颜色 · 在图纸上点击/拖拽绘制</div>
+      </div>
+      <div id="colorPalette" class="color-palette"></div>
+    </div>
+
+    <!-- 状态栏 -->
+    <footer class="app-footer">
+      <div id="statusInfo"></div>
+      <div class="footer-hint" data-i18n="footerHint">B=画笔 · I=吸管 · F=填充 · Ctrl+Z=撤销 · Ctrl+Y=重做</div>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { initEditor } from './js/editor.js';
+    initEditor();
+
+    document.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      const key = e.key.toLowerCase();
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (key === 'b') document.getElementById('toolBrush').click();
+        else if (key === 'i') document.getElementById('toolEyedropper').click();
+        else if (key === 'f') document.getElementById('toolFill').click();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        document.getElementById('undoBtn').click();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+        e.preventDefault();
+        document.getElementById('redoBtn').click();
+      }
+    });
+  </script>
+</body>
+</html>
